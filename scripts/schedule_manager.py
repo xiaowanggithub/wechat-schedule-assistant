@@ -627,6 +627,9 @@ def main():
         result = update_schedule(sid, event_date=new_date, event_time=new_time, event_name=new_name)
         if result:
             print(f"OK|{result['id']}|{result['event_name']}|{result['date']}|{result['time']}|{result['remind_time']}")
+            # 操作完成后默认展示当前周日程图片
+            image_path = generate_week_image()
+            print(f"IMAGE|{image_path}")
         else:
             print(f"FAIL|未找到日程 {sid}")
     

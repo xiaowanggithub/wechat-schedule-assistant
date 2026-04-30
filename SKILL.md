@@ -89,8 +89,9 @@ mode=`suggested create`，参数：
 
 1. 执行：`python ~/.workbuddy/skills/wechat-schedule-assistant/scripts/run.py add <用户原始消息>`
 2. 脚本输出 `ADDED|事项名称|日期|时间` → 口语化确认给用户
-3. **禁止创建任何一次性自动化任务**，日程提醒由「微信日程助手（邮件推送版）」统一处理
-4. 忽略脚本输出的 `REMINDER_SET` 行，不要创建定时任务
+3. 脚本同时输出 `IMAGE|图片路径` → **必须用 deliver_attachments 发送给用户**
+4. **禁止创建任何一次性自动化任务**，日程提醒由「微信日程助手（邮件推送版）」统一处理
+5. 忽略脚本输出的 `REMINDER_SET` 行，不要创建定时任务
 
 ## 命令参考
 
@@ -109,7 +110,7 @@ python ~/.workbuddy/skills/wechat-schedule-assistant/scripts/run.py upcoming
 ### 查看日程（输出图片）
 1. 执行：`python ~/.workbuddy/skills/wechat-schedule-assistant/scripts/run.py view`
 2. 脚本输出格式：`IMAGE|<图片绝对路径>.png`
-3. **你必须把输出中的图片路径对应的图片文件发送给用户（发图片，不是发路径文字）**
+3. **必须用 deliver_attachments 把图片发送给用户（发图片，不是发路径文字）**
 
 ### 查看指定日期所在周的日程
 当用户说「查看X日那周」「查看下周日程」「查看5月15日那周」等时：
@@ -117,17 +118,25 @@ python ~/.workbuddy/skills/wechat-schedule-assistant/scripts/run.py upcoming
 2. 将日期转换为 YYYY-MM-DD 格式
 3. 执行：`python ~/.workbuddy/skills/wechat-schedule-assistant/scripts/run.py view-week <日期>`
 4. 脚本输出格式：`IMAGE|<图片绝对路径>.png`
-5. **你必须把输出中的图片路径对应的图片文件发送给用户**
+5. **必须用 deliver_attachments 把图片发送给用户**
+
+### 查看日程规则总结
+- **用户有明确时间**（如"下周"、"5月15日那周"）→ 发送对应时间的日程表
+- **用户无明确时间**（只说"查看日程"）→ 默认发送本周日程表
+- **任何情况下都必须发送图片**，不能只发文字
 
 ### 删除日程
 1. 执行 `run.py list` 查看所有日程
 2. 确认后执行：`python ~/.workbuddy/skills/wechat-schedule-assistant/scripts/run.py delete <日程ID>`
 3. 脚本输出 `DELETED|日程ID` → 口语化确认给用户
-4. **禁止删除任何自动化任务**，忽略 `REMINDER_CANCEL` 行
+4. 脚本同时输出 `IMAGE|图片路径` → **必须用 deliver_attachments 发送给用户**
+5. **禁止删除任何自动化任务**，忽略 `REMINDER_CANCEL` 行
 
 ### 修改日程
 1. 执行 `run.py list` 查看所有日程
 2. 匹配要改的日程，执行：`python ~/.workbuddy/skills/wechat-schedule-assistant/scripts/schedule_manager.py update <ID> --date <日期> --time <时间> --name <名称>`
+3. 脚本输出 `OK|...` → 口语化确认给用户
+4. 脚本同时输出 `IMAGE|图片路径` → **必须用 deliver_attachments 发送给用户**
 
 ### 检查提醒
 1. 执行：`python ~/.workbuddy/skills/wechat-schedule-assistant/scripts/run.py check`

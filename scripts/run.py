@@ -385,6 +385,9 @@ def main():
         remind_time = result["remind_time"]  # YYYY-MM-DD HH:MM
         original_time = f"{result['date']} {result['time']}"
         print(f"REMINDER_SET|{schedule_id}|{remind_time}|{result['event_name']}|{original_time}")
+        # 操作完成后默认展示当前周日程图片
+        image_path = generate_week_image()
+        print(f"IMAGE|{image_path}")
 
     elif cmd == "list":
         schedules = list_all_schedules()
@@ -413,6 +416,9 @@ def main():
             # 如果该日程有关联的自动化，通知 AI 删除
             if target and target.get("automation_id"):
                 print(f"REMINDER_CANCEL|{target['automation_id']}")
+            # 操作完成后默认展示当前周日程图片
+            image_path = generate_week_image()
+            print(f"IMAGE|{image_path}")
 
     elif cmd == "check":
         reminders = check_reminders()
