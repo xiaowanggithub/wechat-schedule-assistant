@@ -189,6 +189,60 @@ def _extract_event_name(text: str) -> str:
     return cleaned if cleaned else "待办事项"
 
 
+def _parse_view_week_date(text: str) -> str:
+    """
+    从自然语言中解析查看周日程的日期，返回 YYYY-MM-DD。
+    支持：下周、下周一、X月X日、YYYY-MM-DD 等格式。
+    如果只有"下周"没有具体星期，默认返回下周一。
+    """
+    today = datetime.now().date()
+
+    # 下周X（具体星期几）
+    m = re.search(r'下(周|星期)([一二三四五六七日天])', text)
+    if m:
+        weekday_map = {"一": 0, "二": 1, "三": 2, "四": 3, "五": 4, "六": 5, "日": 6, "天": 6, "七": 6}
+        w = weekday_map.get(m.group(2), 0)
+        days_ahead = w - today.weekday() + 7
+        target = today + timedelta(days=days_ahead)
+        return target.strftime("%Y-%m-%d")
+
+    # 纯"下周"（没有具体星期，默认下周一的日期）
+    if "下周" in text and not any(w in text for w in ["周一", "周二", "周三", "周四", "周五", "周六", "周日", "星期"]):
+        # 计算下周一的日期
+        # 下周是指从今天起算的下一周（不包括本周剩余天数）
+        weekday = today.weekday()
+        if weekday == 0:  # 今天是周一，下周一是 today + 7 天
+            next_monday = today + timedelta(days=7)
+        else:  # 其他情况，下周一是 today + (7 - weekday) 天
+            next_monday = today + timedelta(days=7 - weekday)
+        return next_monday.strftime("%Y-%m-%d")
+
+    # 本周X / 周X
+    m = re.search(r'(?:本周|这周)?(周|星期)([一二三四五六七日天])', text)
+    if m:
+        weekday_map = {"一": 0, "二": 1, "三": 2, "四": 3, "五": 4, "六": 5, "日": 6, "天": 6, "七": 6}
+        w = weekday_map.get(m.group(2), 0)
+        days_ahead = w - today.weekday()
+        if days_ahead <= 0:
+            days_ahead += 7
+        target = today + timedelta(days=days_ahead)
+        return target.strftime("%Y-%m-%d")
+
+    # X月X日（可能后面跟着"那周"、"这周"等）
+    m = re.search(r'(\d{1,2})月(\d{1,2})[日号]', text)
+    if m:
+        month, day = int(m.group(1)), int(m.group(2))
+        return f"2026-{month:02d}-{day:02d}"
+
+    # YYYY-MM-DD
+    m = re.search(r'(\d{4})-(\d{1,2})-(\d{1,2})', text)
+    if m:
+        return f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
+
+    # 无有效日期，默认今天所在周
+    return today.strftime("%Y-%m-%d")
+
+
 def parse_and_add(text: str) -> dict:
     """从自然语言消息解析日程并添加，返回结果字典"""
     date = _parse_natural_date(text)
@@ -274,8 +328,9 @@ def generate_week_text() -> str:
 
 def main():
     if len(sys.argv) < 2:
-        print("用法: run.py <view|add|list|delete|check|upcoming> [参数]")
+        print("用法: run.py <view|view-week|add|list|delete|check|upcoming> [参数]")
         print("  view           → 输出本周日程图片")
+        print("  view-week <日期> → 输出指定日期所在周的日程图片")
         print("  add <消息>     → 从自然语言添加日程")
         print("  list           → 列出所有日程")
         print("  delete <ID>    → 删除日程")
@@ -288,6 +343,28 @@ def main():
     if cmd == "view":
         # 生成图片并输出路径
         image_path = generate_week_image()
+        print(f"IMAGE|{image_path}")
+
+    elif cmd == "view-week":
+        # 生成指定日期所在周的日程图片
+        # 支持两种输入方式：
+        # 1. YYYY-MM-DD 格式：python run.py view-week 2026-05-15
+        # 2. 自然语言：python run.py view-week 下周 / 下周一 / 5月15日那周
+        if len(sys.argv) < 3:
+            print("ERROR|请提供日期，例如：python run.py view-week 2026-05-15 或 python run.py view-week 下周")
+            sys.exit(1)
+        
+        raw_input = sys.argv[2]
+        
+        # 先尝试 YYYY-MM-DD 格式
+        try:
+            datetime.strptime(raw_input, "%Y-%m-%d")
+            target_date = raw_input
+        except ValueError:
+            # 不是标准格式，尝试自然语言解析
+            target_date = _parse_view_week_date(raw_input)
+        
+        image_path = generate_week_image(target_date=target_date)
         print(f"IMAGE|{image_path}")
 
     elif cmd == "add":

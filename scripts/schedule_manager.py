@@ -314,20 +314,29 @@ def _draw_rounded_rect(draw: ImageDraw.Draw, bbox, radius: int, fill=None, outli
         draw.line([x2, y1 + radius, x2, y2 - radius], fill=outline, width=width)
 
 
-def generate_week_image(data_file: str = None, output_dir: str = None) -> str:
+def generate_week_image(data_file: str = None, output_dir: str = None, target_date: str = None) -> str:
     """
-    生成本周日程表格图片。
+    生成指定日期所在周的日程表格图片。
     布局：表头 周一~周日（含日期），第一列 时间，有日程显示内容，空白格留空。
-    今天列高亮。行高自适应（同时间槽事项多时自动加高）。
+    今天列高亮（如果目标日期在当周）。行高自适应。
+
+    参数:
+        data_file: 数据文件路径（可选）
+        output_dir: 输出目录（可选）
+        target_date: 目标日期，格式 YYYY-MM-DD（可选，默认本周）
 
     返回: 生成的图片文件绝对路径
     """
     schedules = _load_schedules(data_file)
-    today = datetime.now().date()
+    
+    if target_date:
+        target = datetime.strptime(target_date, "%Y-%m-%d").date()
+    else:
+        target = datetime.now().date()
 
-    # 计算本周一到周日
-    weekday = today.weekday()
-    monday = today - timedelta(days=weekday)
+    # 计算目标日期所在周周一到周日
+    weekday = target.weekday()
+    monday = target - timedelta(days=weekday)
     sunday = monday + timedelta(days=6)
 
     # 筛选本周日程
@@ -441,7 +450,7 @@ def generate_week_image(data_file: str = None, output_dir: str = None) -> str:
     for i in range(7):
         cx = x0 + TIME_COL_W + i * CELL_W
         is_weekend = i >= 5
-        is_today_col = (monday + timedelta(days=i) == today)
+        is_today_col = (monday + timedelta(days=i) == target)
         bg = WEEKEND_BG if is_weekend else HEADER_BG
         draw.rectangle([cx, y, cx + CELL_W, y + HEADER_H], fill=bg)
 
@@ -478,7 +487,7 @@ def generate_week_image(data_file: str = None, output_dir: str = None) -> str:
             cx = x0 + TIME_COL_W + day_offset * CELL_W
             day_date = monday + timedelta(days=day_offset)
             date_str = day_date.strftime("%Y-%m-%d")
-            is_today = (day_date == today)
+            is_today = (day_date == target)
 
             # 单元格背景
             cell_bg = TODAY_CELL_BG if is_today else CELL_BG
@@ -524,9 +533,9 @@ def generate_week_image(data_file: str = None, output_dir: str = None) -> str:
 
         y += row_h
 
-    # 今天列的左侧高亮条
-    today_offset = today.weekday()
-    today_cx = x0 + TIME_COL_W + today_offset * CELL_W
+    # 目标日期所在列的左侧高亮条（如果目标日期在当周范围内）
+    target_offset = target.weekday()
+    today_cx = x0 + TIME_COL_W + target_offset * CELL_W
     today_top = PADDING_TOP + TITLE_AREA_H
     draw.rectangle([today_cx, today_top, today_cx + 3, today_top + HEADER_H + sum(row_heights)],
                    fill=HEADER_BG)
@@ -538,7 +547,7 @@ def generate_week_image(data_file: str = None, output_dir: str = None) -> str:
         output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    filename = f"week_schedule_{today.strftime('%Y%m%d')}.png"
+    filename = f"week_schedule_{target.strftime('%Y%m%d')}.png"
     filepath = output_dir / filename
     img.save(str(filepath), "PNG")
 
